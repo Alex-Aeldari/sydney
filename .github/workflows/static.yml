@@ -1,0 +1,65 @@
+name: Deploy Sydney 37 to GitHub Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Assemble and validate Sydney 37
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path, PurePosixPath
+          from zipfile import ZipFile
+          site = Path('_site')
+          site.mkdir()
+          archives = {
+              'Sydney37-1-Game.zip': 59,
+              'Sydney37-2-Audio.zip': 10,
+              'Sydney37-3-Audio.zip': 12,
+          }
+          for archive, expected in archives.items():
+              count = 0
+              with ZipFile(archive) as z:
+                  for info in z.infolist():
+                      parts = PurePosixPath(info.filename).parts
+                      if info.is_dir() or not parts or any(p.startswith('.') or p == '__MACOSX' for p in parts):
+                          continue
+                      target = site / parts[-1]
+                      if target.exists():
+                          raise RuntimeError(f'Duplicate file: {target.name}')
+                      target.write_bytes(z.read(info))
+                      count += 1
+              assert count == expected, (archive, count, expected)
+              print(f'{archive}: {count} files')
+          assert (site / 'index.html').is_file()
+          numbers = set()
+          for path in site.glob('lesson-5-*.js'):
+              parts = path.stem.split('-')
+              assert len(parts) == 4 and parts[:2] == ['lesson', '5'], path.name
+              numbers.add(int(parts[2]))
+          assert numbers == set(range(27)), numbers
+          print('Validated index.html and all 27 lesson audio scripts.')
+          PY
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+      - name: Upload site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
