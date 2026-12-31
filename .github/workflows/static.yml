@@ -1,7 +1,10 @@
-name: Deploy Sydney 37 to GitHub Pages
+name: Deploy Sydney 42 to GitHub Pages
 on:
   push:
     branches: [main]
+    paths:
+      - '.github/workflows/static.yml'
+      - 'Sydney42-*.zip'
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,7 +22,7 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Assemble and validate Sydney 37
+      - name: Assemble and validate Sydney 42
         run: |
           python3 - <<'PY'
           from pathlib import Path, PurePosixPath
@@ -27,9 +30,9 @@ jobs:
           site = Path('_site')
           site.mkdir()
           archives = {
-              'Sydney37-1-Game.zip': 59,
-              'Sydney37-2-Audio.zip': 10,
-              'Sydney37-3-Audio.zip': 12,
+              'Sydney42-1-Game.zip': 77,
+              'Sydney42-2-Audio.zip': 10,
+              'Sydney42-3-Audio.zip': 12,
           }
           for archive, expected in archives.items():
               count = 0
@@ -52,7 +55,7 @@ jobs:
               assert len(parts) == 4 and parts[:2] == ['lesson', '5'], path.name
               numbers.add(int(parts[2]))
           assert numbers == set(range(27)), numbers
-          print('Validated index.html and all 27 lesson audio scripts.')
+          print('Validated 99 files, index.html and all 27 lesson audio scripts.')
           PY
       - name: Setup Pages
         uses: actions/configure-pages@v5
